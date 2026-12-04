@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repo": "fastabc/assets",
-  "updated_at": "2026-12-04T02:04:15Z",
+  "updated_at": "2026-12-04T02:10:45Z",
   "cdn_templates": {
     "testingcf": "https://testingcf.jsdelivr.net/gh/fastabc/assets@{ref}/{path}",
     "fastly": "https://fastly.jsdelivr.net/gh/fastabc/assets@{ref}/{path}",

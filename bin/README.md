@@ -48,31 +48,31 @@ REQUIRE_UPX=1 ./bin/naive/update.sh
 ## 当前包与体积
 
 <!-- ASSETS_TABLE:START -->
-### `naive` (v154.0.8037.49-5)
+### [`naive`](https://github.com/klzgrad/naiveproxy) ([v154.0.8037.49-5](https://github.com/klzgrad/naiveproxy/releases/tag/v154.0.8037.49-5))
 
 更新于 `2026-12-04T01:57:55Z`
 
-| 文件 | 变体 | 归档体积 | 解压后体积 | jsDelivr |
-| :--- | :--- | ---: | ---: | :---: |
-| `linux-amd64/naive.tar.gz` | `raw` | 4.67 MiB | 11.93 MiB | ✓ |
-| `linux-amd64/naive-upx.tar.gz` | `upx` (upx -9) | 4.33 MiB | 4.40 MiB | ✓ |
-| `linux-arm64/naive.tar.gz` | `raw` | 4.95 MiB | 12.56 MiB | ✓ |
-| `linux-arm64/naive-upx.tar.gz` | `upx` (upx -9) | 4.39 MiB | 4.50 MiB | ✓ |
-| `linux-armv5/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | ✓ |
-| `linux-armv7/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | ✓ |
-| `linux-armv7/naive-upx.tar.gz` | `upx` (upx -9 --lzma) | 3.63 MiB | 3.63 MiB | ✓ |
+| 文件 | 变体 | 归档体积 | 解压后体积 | testingcf | fastly | jsDelivr | Raw |
+| :--- | :--- | ---: | ---: | :---: | :---: | :---: | :---: |
+| `linux-amd64/naive.tar.gz` | `raw` | 4.67 MiB | 11.93 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-amd64/naive.tar.gz) |
+| `linux-amd64/naive-upx.tar.gz` | `upx` (upx -9) | 4.33 MiB | 4.40 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-amd64/naive-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-amd64/naive-upx.tar.gz) |
+| `linux-arm64/naive.tar.gz` | `raw` | 4.95 MiB | 12.56 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-arm64/naive.tar.gz) |
+| `linux-arm64/naive-upx.tar.gz` | `upx` (upx -9) | 4.39 MiB | 4.50 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-arm64/naive-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-arm64/naive-upx.tar.gz) |
+| `linux-armv5/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv5/naive.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv5/naive.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv5/naive.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-armv5/naive.tar.gz) |
+| `linux-armv7/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-armv7/naive.tar.gz) |
+| `linux-armv7/naive-upx.tar.gz` | `upx` (upx -9 --lzma) | 3.63 MiB | 3.63 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/naive/linux-armv7/naive-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/naive/linux-armv7/naive-upx.tar.gz) |
 
-### `xray` (v26.9.30)
+### [`xray`](https://github.com/XTLS/Xray-core) ([v26.9.30](https://github.com/XTLS/Xray-core/releases/tag/v26.9.30))
 
 更新于 `2026-12-04T01:58:01Z`
 
-| 文件 | 变体 | 归档体积 | 解压后体积 | jsDelivr |
-| :--- | :--- | ---: | ---: | :---: |
-| `linux-amd64/xray.tar.gz` | `raw` | 13.81 MiB | 36.32 MiB | ✓ |
-| `linux-amd64/xray-upx.tar.gz` | `upx` (upx -9) | 13.37 MiB | 13.65 MiB | ✓ |
-| `linux-arm64/xray.tar.gz` | `raw` | 12.33 MiB | 33.94 MiB | ✓ |
-| `linux-arm64/xray-upx.tar.gz` | `upx` (upx -9) | 11.37 MiB | 11.70 MiB | ✓ |
-| `linux-armv5/xray.tar.gz` | `raw` | 12.98 MiB | 35.19 MiB | ✓ |
-| `linux-armv7/xray.tar.gz` | `raw` | 12.95 MiB | 35.13 MiB | ✓ |
-| `linux-armv7/xray-upx.tar.gz` | `upx` (upx -9 --lzma) | 7.98 MiB | 7.98 MiB | ✓ |
+| 文件 | 变体 | 归档体积 | 解压后体积 | testingcf | fastly | jsDelivr | Raw |
+| :--- | :--- | ---: | ---: | :---: | :---: | :---: | :---: |
+| `linux-amd64/xray.tar.gz` | `raw` | 13.81 MiB | 36.32 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-amd64/xray.tar.gz) |
+| `linux-amd64/xray-upx.tar.gz` | `upx` (upx -9) | 13.37 MiB | 13.65 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-amd64/xray-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-amd64/xray-upx.tar.gz) |
+| `linux-arm64/xray.tar.gz` | `raw` | 12.33 MiB | 33.94 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-arm64/xray.tar.gz) |
+| `linux-arm64/xray-upx.tar.gz` | `upx` (upx -9) | 11.37 MiB | 11.70 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-arm64/xray-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-arm64/xray-upx.tar.gz) |
+| `linux-armv5/xray.tar.gz` | `raw` | 12.98 MiB | 35.19 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv5/xray.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv5/xray.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv5/xray.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-armv5/xray.tar.gz) |
+| `linux-armv7/xray.tar.gz` | `raw` | 12.95 MiB | 35.13 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-armv7/xray.tar.gz) |
+| `linux-armv7/xray-upx.tar.gz` | `upx` (upx -9 --lzma) | 7.98 MiB | 7.98 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray-upx.tar.gz) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray-upx.tar.gz) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/bin/xray/linux-armv7/xray-upx.tar.gz) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/bin/xray/linux-armv7/xray-upx.tar.gz) |
 <!-- ASSETS_TABLE:END -->

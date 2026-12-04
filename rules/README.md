@@ -42,8 +42,8 @@ rules/
 
 更新于 `2026-12-04T01:58:02Z`
 
-| 文件 | 分组 | 上游来源 | 体积 | jsDelivr |
-| :--- | :--- | :--- | ---: | :---: |
-| `meta/geoip-lite.dat` | `lite` | `MetaCubeX/meta-rules-dat` | 207.3 KiB | ✓ |
-| `meta/geosite-lite.dat` | `lite` | `MetaCubeX/meta-rules-dat` | 172.5 KiB | ✓ |
+| 文件 | 分组 | 上游来源 | 体积 | testingcf | fastly | jsDelivr | Raw |
+| :--- | :--- | :--- | ---: | :---: | :---: | :---: | :---: |
+| `meta/geoip-lite.dat` | `lite` | [`MetaCubeX/meta-rules-dat`](https://github.com/MetaCubeX/meta-rules-dat) | 207.3 KiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geoip-lite.dat) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geoip-lite.dat) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geoip-lite.dat) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/rules/geo/meta/geoip-lite.dat) |
+| `meta/geosite-lite.dat` | `lite` | [`MetaCubeX/meta-rules-dat`](https://github.com/MetaCubeX/meta-rules-dat) | 172.5 KiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geosite-lite.dat) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geosite-lite.dat) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/rules/geo/meta/geosite-lite.dat) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/rules/geo/meta/geosite-lite.dat) |
 <!-- ASSETS_TABLE:END -->

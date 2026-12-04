@@ -37,11 +37,11 @@ ASSETS="no-fonts cdn-fonts" ./archives/zashboard/get_latest.sh
 ## 当前归档包与体积
 
 <!-- ASSETS_TABLE:START -->
-### `zashboard` (v3.30.0)
+### [`zashboard`](https://github.com/Zephyruso/zashboard) ([v3.30.0](https://github.com/Zephyruso/zashboard/releases/tag/v3.30.0))
 
 更新于 `2026-12-04T01:58:02Z`
 
-| 文件 | 变体 | 体积 | jsDelivr |
-| :--- | :--- | ---: | :---: |
-| `dist-no-fonts.zip` | `no-fonts` | 2.76 MiB | ✓ |
+| 文件 | 变体 | 体积 | testingcf | fastly | jsDelivr | Raw |
+| :--- | :--- | ---: | :---: | :---: | :---: | :---: |
+| `dist-no-fonts.zip` | `no-fonts` | 2.76 MiB | [CF](https://testingcf.jsdelivr.net/gh/fastabc/assets@main/archives/zashboard/dist-no-fonts.zip) | [Fastly](https://fastly.jsdelivr.net/gh/fastabc/assets@main/archives/zashboard/dist-no-fonts.zip) | [CDN](https://cdn.jsdelivr.net/gh/fastabc/assets@main/archives/zashboard/dist-no-fonts.zip) | [Raw](https://raw.githubusercontent.com/fastabc/assets/main/archives/zashboard/dist-no-fonts.zip) |
 <!-- ASSETS_TABLE:END -->
