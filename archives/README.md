@@ -33,3 +33,15 @@ ASSETS="no-fonts cdn-fonts" ./archives/zashboard/get_latest.sh
 
 - 如需通过 jsDelivr 分发，请确保单个归档文件不超过 **20 MB**。
 - 更新归档包时脚本会自动校验 ZIP 完整性并同步更新 `manifest.json` 与仓库根索引。
+
+## 当前归档包与体积
+
+<!-- ASSETS_TABLE:START -->
+### `zashboard` (v3.30.0)
+
+更新于 `2026-12-04T01:58:02Z`
+
+| 文件 | 变体 | 体积 | jsDelivr |
+| :--- | :--- | ---: | :---: |
+| `dist-no-fonts.zip` | `no-fonts` | 2.76 MiB | ✓ |
+<!-- ASSETS_TABLE:END -->

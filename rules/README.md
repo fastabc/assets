@@ -34,3 +34,16 @@ rules/
 - 文件名使用小写字母与短横线（如 `custom-direct.yaml`、`cn-media.mrs`、`ai-services.list`）。
 - Clash / Mihomo 规则建议在文件头部注释说明用途、规则类型（`domain` / `ipcidr` / `classical`）与更新时间。
 - 避免在规则文件中写入私有内网域名、敏感业务域名或特定项目标识。
+
+## 当前 Geo 资源与体积
+
+<!-- ASSETS_TABLE:START -->
+### `geo`
+
+更新于 `2026-12-04T01:58:02Z`
+
+| 文件 | 分组 | 上游来源 | 体积 | jsDelivr |
+| :--- | :--- | :--- | ---: | :---: |
+| `meta/geoip-lite.dat` | `lite` | `MetaCubeX/meta-rules-dat` | 207.3 KiB | ✓ |
+| `meta/geosite-lite.dat` | `lite` | `MetaCubeX/meta-rules-dat` | 172.5 KiB | ✓ |
+<!-- ASSETS_TABLE:END -->

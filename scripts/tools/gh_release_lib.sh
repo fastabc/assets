@@ -748,4 +748,115 @@ root_manifest = {
 print(json.dumps(root_manifest, indent=2, ensure_ascii=False))
 PY
     _log "Wrote root ${repo_root}/manifest.json"
+    render_readme_tables "${repo_root}"
+}
+
+# Auto-render current package versions & sizes into {bin,rules,archives}/README.md
+# between <!-- ASSETS_TABLE:START --> and <!-- ASSETS_TABLE:END --> markers.
+render_readme_tables() {
+    local repo_root="${1:-.}"
+    _have python3 || return 0
+
+    python3 - "${repo_root}" <<'PY'
+import glob
+import json
+import os
+import sys
+
+repo_root = os.path.abspath(sys.argv[1])
+start_marker = "<!-- ASSETS_TABLE:START -->"
+end_marker = "<!-- ASSETS_TABLE:END -->"
+
+def fmt_size(n):
+    if n is None:
+        return "-"
+    if n >= 1024 * 1024:
+        return f"{n / (1024 * 1024):.2f} MiB"
+    if n >= 1024:
+        return f"{n / 1024:.1f} KiB"
+    return f"{n} B"
+
+def render_manifest_block(data, fallback_name):
+    name = data.get("name", fallback_name)
+    kind = data.get("kind", "")
+    ver = data.get("version", "")
+    updated = data.get("updated_at", "")
+    header = f"### `{name}`" + (f" ({ver})" if ver else "")
+    lines = [header]
+    if updated:
+        lines.extend(["", f"更新于 `{updated}`"])
+
+    if kind == "bin":
+        lines.extend([
+            "",
+            "| 文件 | 变体 | 归档体积 | 解压后体积 | jsDelivr |",
+            "| :--- | :--- | ---: | ---: | :---: |",
+        ])
+        for item in data.get("files", []):
+            path = item.get("path", "")
+            variant = item.get("variant", "")
+            upx = item.get("upx")
+            variant_label = f"`upx` ({upx})" if (variant == "upx" and upx) else f"`{variant}`"
+            arch_sz = fmt_size(item.get("size"))
+            inner_sz = fmt_size(item.get("inner_size")) if item.get("format") == "tar.gz" else arch_sz
+            cdn_ok = "✓" if item.get("jsdelivr_ok") else "✗"
+            lines.append(f"| `{path}` | {variant_label} | {arch_sz} | {inner_sz} | {cdn_ok} |")
+    elif kind == "geo":
+        lines.extend([
+            "",
+            "| 文件 | 分组 | 上游来源 | 体积 | jsDelivr |",
+            "| :--- | :--- | :--- | ---: | :---: |",
+        ])
+        for item in data.get("files", []):
+            path = item.get("path", "")
+            group = item.get("group", "")
+            proj = item.get("project", "-")
+            sz = fmt_size(item.get("size"))
+            cdn_ok = "✓" if item.get("jsdelivr_ok") else "✗"
+            lines.append(f"| `{path}` | `{group}` | `{proj}` | {sz} | {cdn_ok} |")
+    else:
+        lines.extend([
+            "",
+            "| 文件 | 变体 | 体积 | jsDelivr |",
+            "| :--- | :--- | ---: | :---: |",
+        ])
+        for item in data.get("files", []):
+            path = item.get("path", "")
+            variant = item.get("variant", "")
+            sz = fmt_size(item.get("size"))
+            cdn_ok = "✓" if item.get("jsdelivr_ok") else "✗"
+            lines.append(f"| `{path}` | `{variant}` | {sz} | {cdn_ok} |")
+    return "\n".join(lines)
+
+sections = [
+    ("bin",      "_暂无已生成的二进制清单，运行更新脚本后会自动同步。_"),
+    ("rules",    "_暂无已生成的 Geo 清单，运行更新脚本后会自动同步。_"),
+    ("archives", "_暂无已生成的归档清单，运行更新脚本后会自动同步。_"),
+]
+
+for sec, empty_msg in sections:
+    readme_path = os.path.join(repo_root, sec, "README.md")
+    if not os.path.isfile(readme_path):
+        continue
+    with open(readme_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+    if start_marker not in content or end_marker not in content:
+        continue
+
+    manifests = sorted(glob.glob(os.path.join(repo_root, sec, "*", "manifest.json")))
+    blocks = []
+    for mpath in manifests:
+        with open(mpath, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        blocks.append(render_manifest_block(data, os.path.basename(os.path.dirname(mpath))))
+
+    body = "\n\n".join(blocks) if blocks else empty_msg
+    before, rest = content.split(start_marker, 1)
+    _, after = rest.split(end_marker, 1)
+    new_content = f"{before}{start_marker}\n{body}\n{end_marker}{after}"
+    if new_content != content:
+        with open(readme_path, "w", encoding="utf-8") as fh:
+            fh.write(new_content)
+        print(f"Synced {sec}/README.md", file=sys.stderr)
+PY
 }

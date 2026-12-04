@@ -44,3 +44,35 @@ ARCHIVE_BIN=0 ./bin/xray/update.sh
 # 如需更高压缩率可指定 UPX_LEVEL=--best；CI 发布前推荐 REQUIRE_UPX=1
 REQUIRE_UPX=1 ./bin/naive/update.sh
 ```
+
+## 当前包与体积
+
+<!-- ASSETS_TABLE:START -->
+### `naive` (v154.0.8037.49-5)
+
+更新于 `2026-12-04T01:57:55Z`
+
+| 文件 | 变体 | 归档体积 | 解压后体积 | jsDelivr |
+| :--- | :--- | ---: | ---: | :---: |
+| `linux-amd64/naive.tar.gz` | `raw` | 4.67 MiB | 11.93 MiB | ✓ |
+| `linux-amd64/naive-upx.tar.gz` | `upx` (upx -9) | 4.33 MiB | 4.40 MiB | ✓ |
+| `linux-arm64/naive.tar.gz` | `raw` | 4.95 MiB | 12.56 MiB | ✓ |
+| `linux-arm64/naive-upx.tar.gz` | `upx` (upx -9) | 4.39 MiB | 4.50 MiB | ✓ |
+| `linux-armv5/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | ✓ |
+| `linux-armv7/naive.tar.gz` | `raw` | 4.63 MiB | 10.10 MiB | ✓ |
+| `linux-armv7/naive-upx.tar.gz` | `upx` (upx -9 --lzma) | 3.63 MiB | 3.63 MiB | ✓ |
+
+### `xray` (v26.9.30)
+
+更新于 `2026-12-04T01:58:01Z`
+
+| 文件 | 变体 | 归档体积 | 解压后体积 | jsDelivr |
+| :--- | :--- | ---: | ---: | :---: |
+| `linux-amd64/xray.tar.gz` | `raw` | 13.81 MiB | 36.32 MiB | ✓ |
+| `linux-amd64/xray-upx.tar.gz` | `upx` (upx -9) | 13.37 MiB | 13.65 MiB | ✓ |
+| `linux-arm64/xray.tar.gz` | `raw` | 12.33 MiB | 33.94 MiB | ✓ |
+| `linux-arm64/xray-upx.tar.gz` | `upx` (upx -9) | 11.37 MiB | 11.70 MiB | ✓ |
+| `linux-armv5/xray.tar.gz` | `raw` | 12.98 MiB | 35.19 MiB | ✓ |
+| `linux-armv7/xray.tar.gz` | `raw` | 12.95 MiB | 35.13 MiB | ✓ |
+| `linux-armv7/xray-upx.tar.gz` | `upx` (upx -9 --lzma) | 7.98 MiB | 7.98 MiB | ✓ |
+<!-- ASSETS_TABLE:END -->
