@@ -54,6 +54,8 @@ main() {
     done
     checksum_binaries
     write_latest_version
+    write_bin_manifest_json "bin/xray"
+    write_root_manifest_json "$(cd ../.. && pwd)"
 }
 
 main "$@"

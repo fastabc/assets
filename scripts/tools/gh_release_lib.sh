@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Common helper library for downloading GitHub Release binaries/assets and
-# CDN/HTTP resources into this repository.
+# CDN/HTTP resources into this repository, plus unified manifest.json generation.
 #
 # Usage:
 #   source "$(dirname "$0")/../../scripts/tools/gh_release_lib.sh"
@@ -14,17 +14,20 @@
 #                                 (defaults to built-in extract_archive_auto)
 #
 # Optional environment overrides:
+#   ASSETS_REPO                 - Public repo slug for root manifest (default: fastabc/assets)
 #   VERSION                     - Pin a specific version/tag (e.g. v25.3.6) instead of API lookup
 #   GITHUB_TOKEN                - GitHub token to avoid anonymous API rate limits
 #   GH_API                      - GitHub API base URL (default: https://api.github.com)
 #   CURL                        - Custom curl command and flags
 #   UPX_BIN                     - Explicit UPX binary (e.g. upx-4.2.4)
-#   SKIP_UPX                    - Set to 1 to skip UPX compression
+#   UPX_LEVEL                   - UPX compression level flag (default: --best; e.g. --ultra-brute)
+#   SKIP_UPX                    - Set to 1 to skip producing the -upx variant
 #   REQUIRE_UPX                 - Set to 1 to fail if UPX is missing or compression fails
 #   JSDELIVR_MAX_BYTES          - Size warning threshold in bytes (default: 20971520 = 20 MiB)
 
 set -euo pipefail
 
+: "${ASSETS_REPO:=fastabc/assets}"
 : "${GH_API:=https://api.github.com}"
 : "${CURL:=curl -fSL --retry 3 --retry-delay 2 --connect-timeout 15}"
 : "${JSDELIVR_MAX_BYTES:=20971520}"
@@ -44,7 +47,7 @@ warn_if_over_jsdelivr_limit() {
     local size
     size="$(_file_size "${file}")"
     if [ "${size}" -gt "${JSDELIVR_MAX_BYTES}" ]; then
-        _warn "${file} is ${size} bytes (> 20 MiB jsDelivr limit); use raw.githubusercontent.com or compress it"
+        _warn "${file} is ${size} bytes (> 20 MiB jsDelivr limit); use raw.githubusercontent.com or -upx variant"
     fi
 }
 
@@ -254,13 +257,14 @@ extract_archive_auto() {
 }
 
 reset_bin_manifest() {
-    printf '# path\tsize_bytes\traw_bytes\tupx\n' > manifest.txt
+    BIN_UPX_NOTES_FILE="$(mktemp)"
+    trap 'rm -f "${BIN_UPX_NOTES_FILE:-}"' EXIT
 }
 
-_append_bin_manifest() {
-    local path="$1" size="$2" raw_size="$3" upx_note="$4"
-    if [ -f manifest.txt ]; then
-        printf '%s\t%s\t%s\t%s\n' "${path}" "${size}" "${raw_size}" "${upx_note}" >> manifest.txt
+_record_upx_note() {
+    local arch="$1" note="$2"
+    if [ -n "${BIN_UPX_NOTES_FILE:-}" ]; then
+        printf '%s\t%s\n' "${arch}" "${note}" >> "${BIN_UPX_NOTES_FILE}"
     fi
 }
 
@@ -270,6 +274,7 @@ _compress_with_upx() {
     local out_dir="$3"
     shift 3 || true
 
+    LAST_UPX_OK=0
     LAST_UPX_NOTE="none"
 
     case "${out_dir}" in
@@ -294,7 +299,7 @@ _compress_with_upx() {
             if [ "${REQUIRE_UPX:-0}" = "1" ]; then
                 _die "REQUIRE_UPX=1 but ${UPX_BIN} not found in PATH for ${label}"
             fi
-            _warn "${UPX_BIN} not found in PATH; skipping compression for ${label}"
+            _warn "${UPX_BIN} not found in PATH; skipping ${label}"
             LAST_UPX_NOTE="missing(${UPX_BIN})"
             return 0
         fi
@@ -306,30 +311,33 @@ _compress_with_upx() {
         if [ "${REQUIRE_UPX:-0}" = "1" ]; then
             _die "REQUIRE_UPX=1 but no upx binary found in PATH for ${label}"
         fi
-        _warn "upx not found in PATH; skipping compression for ${label}"
+        _warn "upx not found in PATH; skipping ${label}"
         LAST_UPX_NOTE="missing(upx)"
         return 0
     fi
 
-    _log "Compressing ${label} with ${upx_bin} --ultra-brute $*..."
-    if "${upx_bin}" -q --ultra-brute "$@" "${target}" >/dev/null 2>&1; then
+    local level="${UPX_LEVEL:---best}"
+    _log "Compressing ${label} with ${upx_bin} ${level} $*..."
+    if "${upx_bin}" -q "${level}" "$@" "${target}" >/dev/null 2>&1; then
+        LAST_UPX_OK=1
         if [ "$#" -gt 0 ]; then
-            LAST_UPX_NOTE="${upx_bin} --ultra-brute $*"
+            LAST_UPX_NOTE="${upx_bin} ${level} $*"
         else
-            LAST_UPX_NOTE="${upx_bin} --ultra-brute"
+            LAST_UPX_NOTE="${upx_bin} ${level}"
         fi
     else
         if [ "${REQUIRE_UPX:-0}" = "1" ]; then
             _die "REQUIRE_UPX=1 and ${upx_bin} compression failed for ${label}"
         fi
-        _warn "${upx_bin} compression failed for ${label}, keeping uncompressed binary"
+        _warn "${upx_bin} compression failed for ${label}; skipping -upx variant"
         LAST_UPX_NOTE="failed(${upx_bin})"
     fi
 }
 
 # download_release_bin <file_arch> <out_dir> [extra_upx_flags...]
-#   Downloads release archive, extracts BIN_NAME, optionally runs UPX, and
-#   installs to <out_dir>/<BIN_NAME>.
+#   Downloads release archive, extracts BIN_NAME, installs the uncompressed
+#   binary to <out_dir>/<BIN_NAME>, and (when UPX is available) also produces
+#   the UPX-compressed binary at <out_dir>/<BIN_NAME>-upx.
 download_release_bin() {
     local file_arch="$1"
     local out_dir="$2"
@@ -347,7 +355,7 @@ download_release_bin() {
     url="$(_release_download_url "${archive}")"
     local bin_in_archive="${BIN_NAME_IN_ARCHIVE_PATTERN:-${BIN_NAME}}"
 
-    local tmp raw_size final_size
+    local tmp raw_size upx_size
     tmp="$(mktemp -d)"
     # shellcheck disable=SC2064
     trap "rm -rf '${tmp}'" RETURN
@@ -366,17 +374,25 @@ download_release_bin() {
     [ -n "${extracted}" ] || _die "Extracted binary '${BIN_NAME}' not found in ${archive}"
 
     chmod +x "${extracted}"
-    raw_size="$(_file_size "${extracted}")"
-    _compress_with_upx "${extracted}" "${out_dir}/${BIN_NAME}" "${out_dir}" "$@"
-
     mkdir -p "${out_dir}"
-    mv -f "${extracted}" "${out_dir}/${BIN_NAME}"
 
-    local dest="${out_dir}/${BIN_NAME}"
-    final_size="$(_file_size "${dest}")"
-    _log "Installed ${dest} (${raw_size} -> ${final_size} bytes, upx: ${LAST_UPX_NOTE})"
-    _append_bin_manifest "${dest}" "${final_size}" "${raw_size}" "${LAST_UPX_NOTE}"
-    warn_if_over_jsdelivr_limit "${dest}"
+    # 1. Install raw (non-UPX) binary
+    local raw_dest="${out_dir}/${BIN_NAME}"
+    cp -f "${extracted}" "${raw_dest}"
+    raw_size="$(_file_size "${raw_dest}")"
+    _log "Installed ${raw_dest} (${raw_size} bytes, raw)"
+    warn_if_over_jsdelivr_limit "${raw_dest}"
+
+    # 2. Produce UPX-compressed variant (<BIN_NAME>-upx)
+    local upx_dest="${out_dir}/${BIN_NAME}-upx"
+    _compress_with_upx "${extracted}" "${upx_dest}" "${out_dir}" "$@"
+    if [ "${LAST_UPX_OK}" -eq 1 ]; then
+        mv -f "${extracted}" "${upx_dest}"
+        upx_size="$(_file_size "${upx_dest}")"
+        _log "Installed ${upx_dest} (${raw_size} -> ${upx_size} bytes, upx: ${LAST_UPX_NOTE})"
+        _record_upx_note "${out_dir}" "${LAST_UPX_NOTE}"
+        warn_if_over_jsdelivr_limit "${upx_dest}"
+    fi
 }
 
 write_sha256sum() {
@@ -428,8 +444,295 @@ checksum_binaries() {
     local f
     while IFS= read -r f; do
         [ -n "${f}" ] && files+=("${f#./}")
-    done < <(find . -mindepth 2 -maxdepth 2 -type f -name "${BIN_NAME}" | sort)
+    done < <(find . -mindepth 2 -maxdepth 2 -type f \( -name "${BIN_NAME}" -o -name "${BIN_NAME}-upx" \) | sort)
     write_checksums "${files[@]}"
+}
+
+# Unified schema v1: bin/<tool>/manifest.json
+write_bin_manifest_json() {
+    local base_path="${1:-bin/${BIN_NAME}}"
+    [ -n "${BIN_NAME:-}" ] || _die "BIN_NAME not set"
+    [ -n "${PROJECT:-}" ] || _die "PROJECT not set"
+    [ -n "${LATEST_TAG:-}" ] || _die "LATEST_TAG not set"
+    _have python3 || _die "python3 is required to generate manifest.json"
+
+    local updated_at
+    updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    python3 - "${BIN_NAME}" "${PROJECT}" "${LATEST_TAG}" "${updated_at}" "${base_path}" "${JSDELIVR_MAX_BYTES}" "${BIN_UPX_NOTES_FILE:-}" <<'PY' > manifest.json
+import hashlib
+import json
+import os
+import sys
+
+bin_name, project, version, updated_at, base_path, max_bytes_str, notes_file = sys.argv[1:8]
+max_bytes = int(max_bytes_str)
+
+upx_notes = {}
+if notes_file and os.path.isfile(notes_file):
+    with open(notes_file, "r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if "\t" in line:
+                k, v = line.split("\t", 1)
+                upx_notes[k] = v
+
+def file_entry(rel_path, os_name, arch_name, variant, upx_note=None):
+    h_sha256 = hashlib.sha256()
+    h_md5 = hashlib.md5()
+    size = 0
+    with open(rel_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            size += len(chunk)
+            h_sha256.update(chunk)
+            h_md5.update(chunk)
+    entry = {
+        "path": rel_path,
+        "os": os_name,
+        "arch": arch_name,
+        "variant": variant,
+        "size": size,
+        "sha256": h_sha256.hexdigest(),
+        "md5": h_md5.hexdigest(),
+        "jsdelivr_ok": size <= max_bytes,
+    }
+    if upx_note is not None:
+        entry["upx"] = upx_note
+    return entry
+
+files = []
+for d in sorted(os.listdir(".")):
+    if not os.path.isdir(d) or d.startswith("."):
+        continue
+    if "-" in d:
+        os_name, arch_name = d.split("-", 1)
+    else:
+        os_name, arch_name = "linux", d
+    raw_path = os.path.join(d, bin_name)
+    upx_path = os.path.join(d, f"{bin_name}-upx")
+    if os.path.isfile(raw_path):
+        files.append(file_entry(raw_path, os_name, arch_name, "raw"))
+    if os.path.isfile(upx_path):
+        files.append(file_entry(upx_path, os_name, arch_name, "upx", upx_notes.get(d, "upx")))
+
+manifest = {
+    "schema_version": 1,
+    "name": bin_name,
+    "kind": "bin",
+    "project": project,
+    "version": version,
+    "updated_at": updated_at,
+    "base_path": base_path,
+    "files": files,
+}
+print(json.dumps(manifest, indent=2, ensure_ascii=False))
+PY
+    _log "Wrote manifest.json (${BIN_NAME} ${LATEST_TAG})"
+}
+
+# Unified schema v1: archives/<name>/manifest.json
+# write_archive_manifest_json <name> <base_path> <file1> [file2 ...]
+write_archive_manifest_json() {
+    local name="$1" base_path="$2"
+    shift 2
+    [ -n "${PROJECT:-}" ] || _die "PROJECT not set"
+    [ -n "${LATEST_TAG:-}" ] || _die "LATEST_TAG not set"
+    _have python3 || _die "python3 is required to generate manifest.json"
+
+    local updated_at
+    updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    python3 - "${name}" "${PROJECT}" "${LATEST_TAG}" "${updated_at}" "${base_path}" "${JSDELIVR_MAX_BYTES}" "$@" <<'PY' > manifest.json
+import hashlib
+import json
+import os
+import sys
+
+name, project, version, updated_at, base_path, max_bytes_str = sys.argv[1:7]
+rel_files = sys.argv[7:]
+max_bytes = int(max_bytes_str)
+
+VARIANT_MAP = {
+    "dist-no-fonts.zip": "no-fonts",
+    "dist.zip": "full",
+    "dist-cdn-fonts.zip": "cdn-fonts",
+    "dist-firasans-only.zip": "firasans",
+    "dist-misans-only.zip": "misans",
+    "dist-pingfang-only.zip": "pingfang",
+    "dist-sarasa-only.zip": "sarasa",
+}
+
+files = []
+for rel_path in sorted(rel_files):
+    if not os.path.isfile(rel_path):
+        continue
+    h_sha256 = hashlib.sha256()
+    h_md5 = hashlib.md5()
+    size = 0
+    with open(rel_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            size += len(chunk)
+            h_sha256.update(chunk)
+            h_md5.update(chunk)
+    base = os.path.basename(rel_path)
+    variant = VARIANT_MAP.get(base, os.path.splitext(base)[0])
+    files.append({
+        "path": rel_path,
+        "variant": variant,
+        "size": size,
+        "sha256": h_sha256.hexdigest(),
+        "md5": h_md5.hexdigest(),
+        "jsdelivr_ok": size <= max_bytes,
+    })
+
+manifest = {
+    "schema_version": 1,
+    "name": name,
+    "kind": "archive",
+    "project": project,
+    "version": version,
+    "updated_at": updated_at,
+    "base_path": base_path,
+    "files": files,
+}
+print(json.dumps(manifest, indent=2, ensure_ascii=False))
+PY
+    _log "Wrote manifest.json (${name} ${LATEST_TAG})"
+}
+
+# Unified schema v1: rules/geo/manifest.json
+# write_geo_manifest_json <base_path> <file1> [file2 ...]
+write_geo_manifest_json() {
+    local base_path="$1"
+    shift 1
+    _have python3 || _die "python3 is required to generate manifest.json"
+
+    local updated_at
+    updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    python3 - "${updated_at}" "${base_path}" "${JSDELIVR_MAX_BYTES}" "$@" <<'PY' > manifest.json
+import hashlib
+import json
+import os
+import sys
+
+updated_at, base_path, max_bytes_str = sys.argv[1:4]
+rel_files = sys.argv[4:]
+max_bytes = int(max_bytes_str)
+
+GEO_META = {
+    "meta/geoip-lite.dat":                 ("lite",         "MetaCubeX/meta-rules-dat"),
+    "meta/geosite-lite.dat":               ("lite",         "MetaCubeX/meta-rules-dat"),
+    "meta/geoip.dat":                      ("meta",         "MetaCubeX/meta-rules-dat"),
+    "meta/geosite.dat":                    ("meta",         "MetaCubeX/meta-rules-dat"),
+    "loyalsoldier/geoip.dat":              ("loyalsoldier", "Loyalsoldier/v2ray-rules-dat"),
+    "loyalsoldier/geosite.dat":            ("loyalsoldier", "Loyalsoldier/v2ray-rules-dat"),
+    "mmdb/GeoLite2-Country.mmdb":          ("mmdb",         "P3TERX/GeoLite.mmdb"),
+    "mmdb/GeoLite2-ASN.mmdb":              ("mmdb",         "P3TERX/GeoLite.mmdb"),
+    "lists/chnroutes.txt":                 ("lists",        "misakaio/chnroutes2"),
+    "lists/chn-cidr-ipv4.yaml":            ("lists",        "fernvenue/chn-cidr-list"),
+    "lists/chn-cidr-ipv6.yaml":            ("lists",        "fernvenue/chn-cidr-list"),
+    "lists/china_ip_list.txt":             ("lists",        "17mon/china_ip_list"),
+    "lists/accelerated-domains.china.conf":("lists",        "felixonmars/dnsmasq-china-list"),
+}
+
+files = []
+for rel_path in sorted(rel_files):
+    if not os.path.isfile(rel_path):
+        continue
+    h_sha256 = hashlib.sha256()
+    h_md5 = hashlib.md5()
+    size = 0
+    with open(rel_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            size += len(chunk)
+            h_sha256.update(chunk)
+            h_md5.update(chunk)
+    group, project = GEO_META.get(rel_path, (os.path.dirname(rel_path) or "other", ""))
+    entry = {
+        "path": rel_path,
+        "group": group,
+        "size": size,
+        "sha256": h_sha256.hexdigest(),
+        "md5": h_md5.hexdigest(),
+        "jsdelivr_ok": size <= max_bytes,
+    }
+    if project:
+        entry["project"] = project
+    files.append(entry)
+
+manifest = {
+    "schema_version": 1,
+    "name": "geo",
+    "kind": "geo",
+    "updated_at": updated_at,
+    "base_path": base_path,
+    "files": files,
+}
+print(json.dumps(manifest, indent=2, ensure_ascii=False))
+PY
+    _log "Wrote manifest.json (geo)"
+}
+
+# Root index manifest.json aggregating all sub-package manifest.json files.
+# write_root_manifest_json [repo_root]
+write_root_manifest_json() {
+    local repo_root="${1:-.}"
+    _have python3 || _die "python3 is required to generate root manifest.json"
+
+    local updated_at
+    updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    python3 - "${repo_root}" "${ASSETS_REPO}" "${updated_at}" <<'PY' > "${repo_root}/manifest.json"
+import glob
+import json
+import os
+import sys
+
+repo_root, repo_slug, updated_at = sys.argv[1:4]
+repo_root = os.path.abspath(repo_root)
+
+packages = {}
+patterns = [
+    os.path.join(repo_root, "bin", "*", "manifest.json"),
+    os.path.join(repo_root, "archives", "*", "manifest.json"),
+    os.path.join(repo_root, "rules", "*", "manifest.json"),
+]
+
+found = []
+for pat in patterns:
+    found.extend(glob.glob(pat))
+
+for abs_path in sorted(set(found)):
+    rel_manifest = os.path.relpath(abs_path, repo_root).replace(os.sep, "/")
+    with open(abs_path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    name = data.get("name") or os.path.basename(os.path.dirname(abs_path))
+    pkg = {
+        "kind": data.get("kind", ""),
+        "version": data.get("version", ""),
+        "updated_at": data.get("updated_at", ""),
+        "manifest": rel_manifest,
+    }
+    if data.get("project"):
+        pkg["project"] = data["project"]
+    packages[name] = pkg
+
+root_manifest = {
+    "schema_version": 1,
+    "repo": repo_slug,
+    "updated_at": updated_at,
+    "cdn_templates": {
+        "testingcf": f"https://testingcf.jsdelivr.net/gh/{repo_slug}@{{ref}}/{{path}}",
+        "fastly": f"https://fastly.jsdelivr.net/gh/{repo_slug}@{{ref}}/{{path}}",
+        "jsdelivr": f"https://cdn.jsdelivr.net/gh/{repo_slug}@{{ref}}/{{path}}",
+        "raw": f"https://raw.githubusercontent.com/{repo_slug}/{{ref}}/{{path}}",
+    },
+    "packages": dict(sorted(packages.items())),
+}
+print(json.dumps(root_manifest, indent=2, ensure_ascii=False))
+PY
+    _log "Wrote root ${repo_root}/manifest.json"
 }
 
 write_latest_version() {

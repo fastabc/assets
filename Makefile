@@ -1,4 +1,4 @@
-.PHONY: update-naive update-xray update-geo update-geo-all update-zashboard update-bin update-archives update-all
+.PHONY: update-naive update-xray update-geo update-geo-all update-zashboard update-bin update-archives update-index update-all
 
 GEO_GROUPS ?= lite
 ZASHBOARD_ASSETS ?= no-fonts
@@ -22,4 +22,7 @@ update-zashboard:
 
 update-archives: update-zashboard
 
-update-all: update-bin update-geo update-archives
+update-index:
+	./scripts/tools/gen_root_manifest.sh
+
+update-all: update-bin update-geo update-archives update-index
