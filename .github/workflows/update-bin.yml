@@ -1,0 +1,100 @@
+name: Update Binaries
+
+on:
+  schedule:
+    # Run monthly (1st of each month at 20:00 UTC / 2nd at 04:00 UTC+8)
+    - cron: '0 20 1 * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Binary tool to update'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - naive
+          - xray
+      naive_version:
+        description: 'Optional pinned NaiveProxy tag'
+        required: false
+        default: ''
+        type: string
+      xray_version:
+        description: 'Optional pinned Xray-core tag (e.g. v25.3.6)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets-repo-write
+  cancel-in-progress: false
+
+jobs:
+  update-bin:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REQUIRE_UPX: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install UPX (4.2.4 for armv5 + 5.0.2 for amd64/arm64/armv7)
+        run: |
+          set -euo pipefail
+          install_upx() {
+            local ver="$1"
+            local tmp
+            tmp="$(mktemp -d)"
+            curl -fsSL "https://github.com/upx/upx/releases/download/v${ver}/upx-${ver}-amd64_linux.tar.xz" \
+              -o "${tmp}/upx.tar.xz"
+            tar -xf "${tmp}/upx.tar.xz" -C "${tmp}"
+            sudo install -m 0755 "${tmp}/upx-${ver}-amd64_linux/upx" "/usr/local/bin/upx-${ver}"
+            rm -rf "${tmp}"
+          }
+          install_upx 4.2.4
+          install_upx 5.0.2
+          sudo ln -sf /usr/local/bin/upx-5.0.2 /usr/local/bin/upx
+          upx-4.2.4 --version | head -n 1
+          upx-5.0.2 --version | head -n 1
+
+      - name: Update NaiveProxy binaries
+        if: >-
+          github.event_name == 'schedule' ||
+          inputs.target == 'all' ||
+          inputs.target == 'naive'
+        run: |
+          ./bin/naive/update.sh "${{ inputs.naive_version }}"
+
+      - name: Update Xray-core binaries
+        if: >-
+          github.event_name == 'schedule' ||
+          inputs.target == 'all' ||
+          inputs.target == 'xray'
+        run: |
+          ./bin/xray/update.sh "${{ inputs.xray_version }}"
+
+      - name: Commit and push updated binaries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add bin/
+          if git diff --cached --quiet; then
+            echo "No binary changes detected."
+            exit 0
+          fi
+
+          summary=""
+          [ -f bin/naive/latest.txt ] && summary="${summary} naive=$(cat bin/naive/latest.txt)"
+          [ -f bin/xray/latest.txt ] && summary="${summary} xray=$(cat bin/xray/latest.txt)"
+
+          git commit -m "chore(bin): update binaries (${summary# })"
+          git pull --rebase
+          git push

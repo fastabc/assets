@@ -1,0 +1,65 @@
+name: Update Archives
+
+on:
+  schedule:
+    # Run monthly (1st of each month at 20:45 UTC / 2nd at 04:45 UTC+8)
+    - cron: '45 20 1 * *'
+  workflow_dispatch:
+    inputs:
+      zashboard_assets:
+        description: 'Zashboard variants (space-separated: no-fonts, full, cdn-fonts, firasans, misans, pingfang, sarasa, all)'
+        required: true
+        default: 'no-fonts'
+        type: string
+      zashboard_version:
+        description: 'Optional pinned Zashboard tag (e.g. v3.30.0)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets-repo-write
+  cancel-in-progress: false
+
+jobs:
+  update-archives:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update Zashboard archives
+        env:
+          VERSION: ${{ inputs.zashboard_version }}
+        run: |
+          ASSETS_LIST="${{ inputs.zashboard_assets }}"
+          if [ -z "${ASSETS_LIST}" ]; then
+            ASSETS_LIST="no-fonts"
+          fi
+          # shellcheck disable=SC2086
+          ./archives/zashboard/get_latest.sh ${ASSETS_LIST}
+
+      - name: Commit and push updated archives
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add archives/
+          if git diff --cached --quiet; then
+            echo "No archive changes detected."
+            exit 0
+          fi
+
+          ver=""
+          [ -f archives/zashboard/latest.txt ] && ver="$(cat archives/zashboard/latest.txt)"
+
+          git commit -m "chore(archives): update zashboard (${ver:-latest})"
+          git pull --rebase
+          git push

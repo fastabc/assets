@@ -1,0 +1,58 @@
+name: Update Geo Databases
+
+on:
+  schedule:
+    # Run monthly (1st of each month at 20:30 UTC / 2nd at 04:30 UTC+8)
+    - cron: '30 20 1 * *'
+  workflow_dispatch:
+    inputs:
+      geo_groups:
+        description: 'Geo groups (space-separated: lite, meta, loyalsoldier, mmdb, lists, all)'
+        required: true
+        default: 'lite'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assets-repo-write
+  cancel-in-progress: false
+
+jobs:
+  update-geo:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update Geo databases
+        run: |
+          GEO_GROUPS="${{ inputs.geo_groups }}"
+          if [ -z "${GEO_GROUPS}" ]; then
+            GEO_GROUPS="lite"
+          fi
+          # shellcheck disable=SC2086
+          ./rules/geo/update.sh ${GEO_GROUPS}
+
+      - name: Commit and push updated geo databases
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add rules/geo/
+          if git diff --cached --quiet; then
+            echo "No geo changes detected."
+            exit 0
+          fi
+
+          ts=""
+          [ -f rules/geo/updated.txt ] && ts="$(cat rules/geo/updated.txt)"
+
+          git commit -m "chore(geo): update geo databases (${ts:-monthly})"
+          git pull --rebase
+          git push
