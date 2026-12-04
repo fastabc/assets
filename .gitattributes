@@ -1,0 +1,23 @@
+# Treat binaries, rulesets, geo databases, and archives strictly as binary
+bin/*/*/* binary
+*.zip binary
+*.tar.gz binary
+*.tgz binary
+*.gz binary
+*.xz binary
+*.7z binary
+*.mrs binary
+*.dat binary
+*.db binary
+*.mmdb binary
+
+# Ensure text/script/rule/manifest files always use LF (later rules override bin/**)
+*.sh text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.list text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.sha256 text eol=lf
+*.md5 text eol=lf

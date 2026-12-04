@@ -1,0 +1,38 @@
+# IDE & local tools
+.idea/
+.openidea/
+.vscode/
+.worktrees/
+.tool-versions
+.mailmap
+.omm
+*.swp
+*.swo
+
+# AI tools & local notes
+.claude/
+.claudeignore
+.code-review-graph/
+.cursor/
+.cursorrules
+.windsurfrules
+.aider*
+.github/copilot*.md
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Temp & lock files
+*.tmp
+*.bak
+*.log
+.download.lock
