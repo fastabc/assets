@@ -71,13 +71,14 @@ jobs:
         run: |
           ./bin/naive/update.sh "${{ inputs.naive_version }}"
 
-      - name: Update Xray-core binaries
-        if: >-
-          github.event_name == 'schedule' ||
-          inputs.target == 'all' ||
-          inputs.target == 'xray'
-        run: |
-          ./bin/xray/update.sh "${{ inputs.xray_version }}"
+      # Disabled monthly auto-update for Xray-core; uncomment or run locally when needed.
+      # - name: Update Xray-core binaries
+      #   if: >-
+      #     github.event_name == 'schedule' ||
+      #     inputs.target == 'all' ||
+      #     inputs.target == 'xray'
+      #   run: |
+      #     ./bin/xray/update.sh "${{ inputs.xray_version }}"
 
       - name: Commit and push updated binaries
         run: |
@@ -92,8 +93,8 @@ jobs:
           fi
 
           summary=""
-          [ -f bin/naive/latest.txt ] && summary="${summary} naive=$(cat bin/naive/latest.txt)"
-          [ -f bin/xray/latest.txt ] && summary="${summary} xray=$(cat bin/xray/latest.txt)"
+          [ -f bin/naive/manifest.json ] && summary="${summary} naive=$(jq -r '.version // empty' bin/naive/manifest.json)"
+          [ -f bin/xray/manifest.json ] && summary="${summary} xray=$(jq -r '.version // empty' bin/xray/manifest.json)"
 
           git commit -m "chore(bin): update binaries (${summary# })"
           git pull --rebase

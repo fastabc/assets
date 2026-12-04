@@ -47,8 +47,6 @@ main() {
     for arch in ${ARCHES:-${DEFAULT_ARCHES}}; do
         update_arch "${arch}"
     done
-    checksum_binaries
-    write_latest_version
     write_bin_manifest_json "bin/naive"
     write_root_manifest_json "$(cd ../.. && pwd)"
 }

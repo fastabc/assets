@@ -58,7 +58,7 @@ jobs:
           fi
 
           ver=""
-          [ -f archives/zashboard/latest.txt ] && ver="$(cat archives/zashboard/latest.txt)"
+          [ -f archives/zashboard/manifest.json ] && ver="$(jq -r '.version // empty' archives/zashboard/manifest.json)"
 
           git commit -m "chore(archives): update zashboard (${ver:-latest})"
           git pull --rebase

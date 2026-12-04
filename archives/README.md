@@ -4,15 +4,13 @@
 
 ## 目录规范
 
-按资源/组件名称建目录，保留更新脚本、版本与校验清单：
+按资源/组件名称建目录，以 `manifest.json` 作为唯一版本与校验清单：
 
 ```text
 archives/
 └── zashboard/
     ├── get_latest.sh       # 从 Zephyruso/zashboard 拉取指定变体，默认 dist-no-fonts.zip
-    ├── latest.txt
-    ├── sha256sum.txt
-    ├── md5sum.txt
+    ├── manifest.json       # 唯一清单（版本、变体、体积、SHA256/MD5、jsDelivr 可用性）
     └── dist-no-fonts.zip
 ```
 
@@ -34,4 +32,4 @@ ASSETS="no-fonts cdn-fonts" ./archives/zashboard/get_latest.sh
 ## 注意事项
 
 - 如需通过 jsDelivr 分发，请确保单个归档文件不超过 **20 MB**。
-- 更新归档包时脚本会自动校验 ZIP 完整性并同步更新 `latest.txt`、`sha256sum.txt` 与 `md5sum.txt`。
+- 更新归档包时脚本会自动校验 ZIP 完整性并同步更新 `manifest.json` 与仓库根索引。

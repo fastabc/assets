@@ -10,7 +10,8 @@ rules/
 │   ├── custom/        # 自定义维护规则（按用途命名，如 direct.yaml、proxy.yaml、ai.yaml、apple.list）
 │   └── vendor/        # 上游同步或镜像的规则集（可按上游名建子目录）
 └── geo/               # GeoIP / GeoSite / MMDB 数据库与 CIDR/域名列表
-    ├── update.sh      # 按分组拉取并生成 sha256sum.txt / md5sum.txt / updated.txt
+    ├── update.sh      # 按分组拉取并更新 manifest.json 与根索引
+    ├── manifest.json  # 唯一清单（更新时间、分组、上游来源、SHA256/MD5）
     ├── meta/          # MetaCubeX/meta-rules-dat（lite 与完整版 .dat）
     ├── loyalsoldier/  # Loyalsoldier/v2ray-rules-dat（.dat）
     ├── mmdb/          # P3TERX/GeoLite.mmdb（Country / ASN）

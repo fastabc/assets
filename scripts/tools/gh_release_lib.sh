@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Common helper library for downloading GitHub Release binaries/assets and
-# CDN/HTTP resources into this repository, plus unified manifest.json generation.
+# CDN/HTTP resources into this repository, plus unified manifest.json (SSOT)
+# generation.
 #
 # Usage:
 #   source "$(dirname "$0")/../../scripts/tools/gh_release_lib.sh"
@@ -19,8 +20,9 @@
 #   GITHUB_TOKEN                - GitHub token to avoid anonymous API rate limits
 #   GH_API                      - GitHub API base URL (default: https://api.github.com)
 #   CURL                        - Custom curl command and flags
+#   ARCHIVE_BIN                 - 1 (default): store binaries as .tar.gz; 0: store bare executables
 #   UPX_BIN                     - Explicit UPX binary (e.g. upx-4.2.4)
-#   UPX_LEVEL                   - UPX compression level flag (default: --best; e.g. --ultra-brute)
+#   UPX_LEVEL                   - UPX compression level flag (default: -9; e.g. --best or --ultra-brute)
 #   SKIP_UPX                    - Set to 1 to skip producing the -upx variant
 #   REQUIRE_UPX                 - Set to 1 to fail if UPX is missing or compression fails
 #   JSDELIVR_MAX_BYTES          - Size warning threshold in bytes (default: 20971520 = 20 MiB)
@@ -30,6 +32,7 @@ set -euo pipefail
 : "${ASSETS_REPO:=fastabc/assets}"
 : "${GH_API:=https://api.github.com}"
 : "${CURL:=curl -fSL --retry 3 --retry-delay 2 --connect-timeout 15}"
+: "${ARCHIVE_BIN:=1}"
 : "${JSDELIVR_MAX_BYTES:=20971520}"
 
 _have() { command -v "$1" >/dev/null 2>&1; }
@@ -256,6 +259,24 @@ extract_archive_auto() {
     esac
 }
 
+# pack_bin_targz <src_bin> <inner_name> <dest_targz>
+#   Packs src_bin as <inner_name> (mode 0755) into a clean .tar.gz without macOS xattrs.
+pack_bin_targz() {
+    local src_bin="$1" inner_name="$2" dest_targz="$3"
+    local stage
+    stage="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '${stage}'" RETURN
+
+    cp -f "${src_bin}" "${stage}/${inner_name}"
+    chmod 0755 "${stage}/${inner_name}"
+    mkdir -p "$(dirname "${dest_targz}")"
+
+    local abs_dest
+    abs_dest="$(cd "$(dirname "${dest_targz}")" && pwd)/$(basename "${dest_targz}")"
+    COPYFILE_DISABLE=1 tar -czf "${abs_dest}" -C "${stage}" "${inner_name}"
+}
+
 reset_bin_manifest() {
     BIN_UPX_NOTES_FILE="$(mktemp)"
     trap 'rm -f "${BIN_UPX_NOTES_FILE:-}"' EXIT
@@ -316,7 +337,7 @@ _compress_with_upx() {
         return 0
     fi
 
-    local level="${UPX_LEVEL:---best}"
+    local level="${UPX_LEVEL:--9}"
     _log "Compressing ${label} with ${upx_bin} ${level} $*..."
     if "${upx_bin}" -q "${level}" "$@" "${target}" >/dev/null 2>&1; then
         LAST_UPX_OK=1
@@ -335,9 +356,10 @@ _compress_with_upx() {
 }
 
 # download_release_bin <file_arch> <out_dir> [extra_upx_flags...]
-#   Downloads release archive, extracts BIN_NAME, installs the uncompressed
-#   binary to <out_dir>/<BIN_NAME>, and (when UPX is available) also produces
-#   the UPX-compressed binary at <out_dir>/<BIN_NAME>-upx.
+#   Downloads release archive, extracts BIN_NAME, installs both raw and UPX
+#   variants into <out_dir>/:
+#     ARCHIVE_BIN=1 (default): <BIN_NAME>.tar.gz & <BIN_NAME>-upx.tar.gz (inner file: <BIN_NAME>)
+#     ARCHIVE_BIN=0          : <BIN_NAME>        & <BIN_NAME>-upx
 download_release_bin() {
     local file_arch="$1"
     local out_dir="$2"
@@ -355,7 +377,7 @@ download_release_bin() {
     url="$(_release_download_url "${archive}")"
     local bin_in_archive="${BIN_NAME_IN_ARCHIVE_PATTERN:-${BIN_NAME}}"
 
-    local tmp raw_size upx_size
+    local tmp raw_size out_size
     tmp="$(mktemp -d)"
     # shellcheck disable=SC2064
     trap "rm -rf '${tmp}'" RETURN
@@ -373,79 +395,47 @@ download_release_bin() {
     extracted="$(find "${tmp}" -type f -name "${BIN_NAME}" ! -name '*.tar*' ! -name '*.zip' | head -n1)"
     [ -n "${extracted}" ] || _die "Extracted binary '${BIN_NAME}' not found in ${archive}"
 
-    chmod +x "${extracted}"
+    chmod 0755 "${extracted}"
+    raw_size="$(_file_size "${extracted}")"
     mkdir -p "${out_dir}"
 
-    # 1. Install raw (non-UPX) binary
-    local raw_dest="${out_dir}/${BIN_NAME}"
-    cp -f "${extracted}" "${raw_dest}"
-    raw_size="$(_file_size "${raw_dest}")"
-    _log "Installed ${raw_dest} (${raw_size} bytes, raw)"
-    warn_if_over_jsdelivr_limit "${raw_dest}"
-
-    # 2. Produce UPX-compressed variant (<BIN_NAME>-upx)
-    local upx_dest="${out_dir}/${BIN_NAME}-upx"
-    _compress_with_upx "${extracted}" "${upx_dest}" "${out_dir}" "$@"
-    if [ "${LAST_UPX_OK}" -eq 1 ]; then
-        mv -f "${extracted}" "${upx_dest}"
-        upx_size="$(_file_size "${upx_dest}")"
-        _log "Installed ${upx_dest} (${raw_size} -> ${upx_size} bytes, upx: ${LAST_UPX_NOTE})"
-        _record_upx_note "${out_dir}" "${LAST_UPX_NOTE}"
-        warn_if_over_jsdelivr_limit "${upx_dest}"
+    # 1. Install raw (non-UPX) variant
+    if [ "${ARCHIVE_BIN}" = "1" ]; then
+        local raw_dest="${out_dir}/${BIN_NAME}.tar.gz"
+        pack_bin_targz "${extracted}" "${BIN_NAME}" "${raw_dest}"
+        rm -f "${out_dir}/${BIN_NAME}"
+        out_size="$(_file_size "${raw_dest}")"
+        _log "Installed ${raw_dest} (${raw_size} -> ${out_size} bytes, tar.gz raw)"
+        warn_if_over_jsdelivr_limit "${raw_dest}"
+    else
+        local raw_dest="${out_dir}/${BIN_NAME}"
+        cp -f "${extracted}" "${raw_dest}"
+        rm -f "${out_dir}/${BIN_NAME}.tar.gz"
+        _log "Installed ${raw_dest} (${raw_size} bytes, raw)"
+        warn_if_over_jsdelivr_limit "${raw_dest}"
     fi
-}
 
-write_sha256sum() {
-    local out="sha256sum.txt"
-    : > "${out}"
-    local f
-    for f in "$@"; do
-        [ -f "${f}" ] || continue
-        if _have sha256sum; then
-            sha256sum "${f}" >> "${out}"
-        elif _have shasum; then
-            shasum -a 256 "${f}" >> "${out}"
+    # 2. Produce UPX-compressed variant
+    local upx_label="${out_dir}/${BIN_NAME}-upx"
+    _compress_with_upx "${extracted}" "${upx_label}" "${out_dir}" "$@"
+    if [ "${LAST_UPX_OK}" -eq 1 ]; then
+        _record_upx_note "${out_dir}" "${LAST_UPX_NOTE}"
+        if [ "${ARCHIVE_BIN}" = "1" ]; then
+            local upx_dest="${out_dir}/${BIN_NAME}-upx.tar.gz"
+            pack_bin_targz "${extracted}" "${BIN_NAME}" "${upx_dest}"
+            rm -f "${out_dir}/${BIN_NAME}-upx"
+            out_size="$(_file_size "${upx_dest}")"
+            _log "Installed ${upx_dest} (${raw_size} -> ${out_size} bytes, tar.gz upx: ${LAST_UPX_NOTE})"
+            warn_if_over_jsdelivr_limit "${upx_dest}"
         else
-            _warn "Neither sha256sum nor shasum found; skipping ${out}"
-            rm -f "${out}"
-            return 0
+            local upx_dest="${out_dir}/${BIN_NAME}-upx"
+            mv -f "${extracted}" "${upx_dest}"
+            rm -f "${out_dir}/${BIN_NAME}-upx.tar.gz"
+            out_size="$(_file_size "${upx_dest}")"
+            _log "Installed ${upx_dest} (${raw_size} -> ${out_size} bytes, upx: ${LAST_UPX_NOTE})"
+            warn_if_over_jsdelivr_limit "${upx_dest}"
         fi
-    done
-    _log "Wrote ${out}"
-}
-
-write_md5sum() {
-    local out="md5sum.txt"
-    : > "${out}"
-    local f
-    for f in "$@"; do
-        [ -f "${f}" ] || continue
-        if _have md5sum; then
-            md5sum "${f}" >> "${out}"
-        elif _have md5; then
-            printf '%s  %s\n' "$(md5 -q "${f}")" "${f}" >> "${out}"
-        else
-            _warn "Neither md5sum nor md5 found; skipping ${out}"
-            rm -f "${out}"
-            return 0
-        fi
-    done
-    _log "Wrote ${out}"
-}
-
-write_checksums() {
-    write_sha256sum "$@"
-    write_md5sum "$@"
-}
-
-checksum_binaries() {
-    [ -n "${BIN_NAME:-}" ] || _die "BIN_NAME not set"
-    local files=()
-    local f
-    while IFS= read -r f; do
-        [ -n "${f}" ] && files+=("${f#./}")
-    done < <(find . -mindepth 2 -maxdepth 2 -type f \( -name "${BIN_NAME}" -o -name "${BIN_NAME}-upx" \) | sort)
-    write_checksums "${files[@]}"
+    fi
 }
 
 # Unified schema v1: bin/<tool>/manifest.json
@@ -464,6 +454,7 @@ import hashlib
 import json
 import os
 import sys
+import tarfile
 
 bin_name, project, version, updated_at, base_path, max_bytes_str, notes_file = sys.argv[1:8]
 max_bytes = int(max_bytes_str)
@@ -477,27 +468,44 @@ if notes_file and os.path.isfile(notes_file):
                 k, v = line.split("\t", 1)
                 upx_notes[k] = v
 
-def file_entry(rel_path, os_name, arch_name, variant, upx_note=None):
+def hash_stream(stream):
     h_sha256 = hashlib.sha256()
     h_md5 = hashlib.md5()
     size = 0
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        size += len(chunk)
+        h_sha256.update(chunk)
+        h_md5.update(chunk)
+    return size, h_sha256.hexdigest(), h_md5.hexdigest()
+
+def file_entry(rel_path, fmt, os_name, arch_name, variant, upx_note=None):
     with open(rel_path, "rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            size += len(chunk)
-            h_sha256.update(chunk)
-            h_md5.update(chunk)
+        size, sha256_hex, md5_hex = hash_stream(f)
     entry = {
         "path": rel_path,
+        "format": fmt,
         "os": os_name,
         "arch": arch_name,
         "variant": variant,
         "size": size,
-        "sha256": h_sha256.hexdigest(),
-        "md5": h_md5.hexdigest(),
+        "sha256": sha256_hex,
+        "md5": md5_hex,
         "jsdelivr_ok": size <= max_bytes,
     }
     if upx_note is not None:
         entry["upx"] = upx_note
+    if fmt == "tar.gz":
+        with tarfile.open(rel_path, "r:gz") as tf:
+            for member in tf.getmembers():
+                if member.isfile():
+                    inner_f = tf.extractfile(member)
+                    if inner_f is not None:
+                        inner_size, inner_sha256, inner_md5 = hash_stream(inner_f)
+                        entry["inner_file"] = os.path.basename(member.name)
+                        entry["inner_size"] = inner_size
+                        entry["inner_sha256"] = inner_sha256
+                        entry["inner_md5"] = inner_md5
+                        break
     return entry
 
 files = []
@@ -508,12 +516,16 @@ for d in sorted(os.listdir(".")):
         os_name, arch_name = d.split("-", 1)
     else:
         os_name, arch_name = "linux", d
-    raw_path = os.path.join(d, bin_name)
-    upx_path = os.path.join(d, f"{bin_name}-upx")
-    if os.path.isfile(raw_path):
-        files.append(file_entry(raw_path, os_name, arch_name, "raw"))
-    if os.path.isfile(upx_path):
-        files.append(file_entry(upx_path, os_name, arch_name, "upx", upx_notes.get(d, "upx")))
+
+    candidates = [
+        (os.path.join(d, f"{bin_name}.tar.gz"),     "tar.gz", "raw", None),
+        (os.path.join(d, f"{bin_name}-upx.tar.gz"), "tar.gz", "upx", upx_notes.get(d, "upx")),
+        (os.path.join(d, bin_name),                 "raw",    "raw", None),
+        (os.path.join(d, f"{bin_name}-upx"),        "raw",    "upx", upx_notes.get(d, "upx")),
+    ]
+    for path, fmt, variant, note in candidates:
+        if os.path.isfile(path):
+            files.append(file_entry(path, fmt, os_name, arch_name, variant, note))
 
 manifest = {
     "schema_version": 1,
@@ -575,9 +587,11 @@ for rel_path in sorted(rel_files):
             h_sha256.update(chunk)
             h_md5.update(chunk)
     base = os.path.basename(rel_path)
+    fmt = "tar.gz" if base.endswith(".tar.gz") else ("zip" if base.endswith(".zip") else "raw")
     variant = VARIANT_MAP.get(base, os.path.splitext(base)[0])
     files.append({
         "path": rel_path,
+        "format": fmt,
         "variant": variant,
         "size": size,
         "sha256": h_sha256.hexdigest(),
@@ -651,6 +665,7 @@ for rel_path in sorted(rel_files):
     group, project = GEO_META.get(rel_path, (os.path.dirname(rel_path) or "other", ""))
     entry = {
         "path": rel_path,
+        "format": "raw",
         "group": group,
         "size": size,
         "sha256": h_sha256.hexdigest(),
@@ -733,17 +748,4 @@ root_manifest = {
 print(json.dumps(root_manifest, indent=2, ensure_ascii=False))
 PY
     _log "Wrote root ${repo_root}/manifest.json"
-}
-
-write_latest_version() {
-    [ -n "${LATEST_TAG:-}" ] || _die "LATEST_TAG not set"
-    printf '%s\n' "${LATEST_TAG}" > latest.txt
-    _log "Wrote latest.txt (${LATEST_TAG})"
-}
-
-write_updated_timestamp() {
-    local ts
-    ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    printf '%s\n' "${ts}" > updated.txt
-    _log "Wrote updated.txt (${ts})"
 }

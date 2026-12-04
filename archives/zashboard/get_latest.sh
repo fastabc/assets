@@ -87,8 +87,6 @@ main() {
     while IFS= read -r f; do
         [ -n "${f}" ] && zip_files+=("${f#./}")
     done < <(find . -maxdepth 1 -type f -name '*.zip' | sort)
-    write_checksums "${zip_files[@]}"
-    write_latest_version
     write_archive_manifest_json "zashboard" "archives/zashboard" "${zip_files[@]}"
     write_root_manifest_json "$(cd ../.. && pwd)"
 }

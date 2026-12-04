@@ -51,7 +51,7 @@ jobs:
           fi
 
           ts=""
-          [ -f rules/geo/updated.txt ] && ts="$(cat rules/geo/updated.txt)"
+          [ -f rules/geo/manifest.json ] && ts="$(jq -r '.updated_at // empty' rules/geo/manifest.json)"
 
           git commit -m "chore(geo): update geo databases (${ts:-monthly})"
           git pull --rebase

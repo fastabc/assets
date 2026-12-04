@@ -97,7 +97,6 @@ checksum_geo_files() {
         [ -n "${f}" ] && files+=("${f#./}")
     done < <(find . -mindepth 2 -maxdepth 2 -type f \( -name '*.dat' -o -name '*.mmdb' -o -name '*.txt' -o -name '*.yaml' -o -name '*.conf' \) | sort)
     if [ "${#files[@]}" -gt 0 ]; then
-        write_checksums "${files[@]}"
         write_geo_manifest_json "rules/geo" "${files[@]}"
         write_root_manifest_json "$(cd ../.. && pwd)"
     fi
@@ -131,7 +130,6 @@ main() {
     done
 
     checksum_geo_files
-    write_updated_timestamp
 }
 
 main "$@"
