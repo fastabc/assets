@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "repo": "fastabc/assets",
+  "updated_at": "2026-12-04T02:04:15Z",
+  "cdn_templates": {
+    "testingcf": "https://testingcf.jsdelivr.net/gh/fastabc/assets@{ref}/{path}",
+    "fastly": "https://fastly.jsdelivr.net/gh/fastabc/assets@{ref}/{path}",
+    "jsdelivr": "https://cdn.jsdelivr.net/gh/fastabc/assets@{ref}/{path}",
+    "raw": "https://raw.githubusercontent.com/fastabc/assets/{ref}/{path}"
+  },
+  "packages": {
+    "geo": {
+      "kind": "geo",
+      "version": "",
+      "updated_at": "2026-12-04T01:58:02Z",
+      "manifest": "rules/geo/manifest.json"
+    },
+    "naive": {
+      "kind": "bin",
+      "version": "v154.0.8037.49-5",
+      "updated_at": "2026-12-04T01:57:55Z",
+      "manifest": "bin/naive/manifest.json",
+      "project": "klzgrad/naiveproxy"
+    },
+    "xray": {
+      "kind": "bin",
+      "version": "v26.9.30",
+      "updated_at": "2026-12-04T01:58:01Z",
+      "manifest": "bin/xray/manifest.json",
+      "project": "XTLS/Xray-core"
+    },
+    "zashboard": {
+      "kind": "archive",
+      "version": "v3.30.0",
+      "updated_at": "2026-12-04T01:58:02Z",
+      "manifest": "archives/zashboard/manifest.json",
+      "project": "Zephyruso/zashboard"
+    }
+  }
+}

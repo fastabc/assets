@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "name": "geo",
+  "kind": "geo",
+  "updated_at": "2026-12-04T01:58:02Z",
+  "base_path": "rules/geo",
+  "files": [
+    {
+      "path": "meta/geoip-lite.dat",
+      "format": "raw",
+      "group": "lite",
+      "size": 212315,
+      "sha256": "2c16d7425eb4a5361ca4d8fe7d2e29c74090c7f9b88e200385baf3328570118a",
+      "md5": "163c8280fa0a48256c6708e5ac77ec84",
+      "jsdelivr_ok": true,
+      "project": "MetaCubeX/meta-rules-dat"
+    },
+    {
+      "path": "meta/geosite-lite.dat",
+      "format": "raw",
+      "group": "lite",
+      "size": 176649,
+      "sha256": "b8c5706889a8ad4a48662e84b14a4d35abf0b10de47c85c94febfad841150af5",
+      "md5": "51774da9a5dfd0340912ef17960a9bce",
+      "jsdelivr_ok": true,
+      "project": "MetaCubeX/meta-rules-dat"
+    }
+  ]
+}
